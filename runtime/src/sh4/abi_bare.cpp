@@ -1,6 +1,7 @@
 // Harness implementation of the emitted-code ABI: a function table, direct calls, and hard
 // failures for anything that needs the real runtime (exceptions, interrupts, untranslated code).
 #include <algorithm>
+#include <cstdlib>
 #include <cstdio>
 #include <stdexcept>
 #include <string>

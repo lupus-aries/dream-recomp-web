@@ -20,6 +20,9 @@
 #            development configuration can carry on past that (ADR 2). The release configuration
 #            aborts with the fault log by design.
 
+# A cross build (the web one) cannot run the dream-translate it compiles, so it names a host build's.
+set(DREAM_HOST_TRANSLATE "" CACHE FILEPATH "dream-translate built for the host, for cross builds")
+
 set(DREAM_TRANSLATE_EXTRA_FLAGS "" CACHE STRING
     "Extra dream-translate flags for the game units (--trace, --no-irq); development trees only")
 
@@ -86,10 +89,14 @@ function(dream_add_game id)
   endif()
 
   separate_arguments(DREAM_TRANSLATE_EXTRA_FLAGS)
+  set(_translate dream-translate)
+  if(DREAM_HOST_TRANSLATE)
+    set(_translate ${DREAM_HOST_TRANSLATE})
+  endif()
   add_custom_command(
     OUTPUT ${_units} ${_headers}
-    COMMAND dream-translate game --config ${_toml_path} --out-dir ${_gen} ${DREAM_TRANSLATE_EXTRA_FLAGS}
-    DEPENDS dream-translate ${_toml_path} ${_symbols} ${_bin}
+    COMMAND ${_translate} game --config ${_toml_path} --out-dir ${_gen} ${DREAM_TRANSLATE_EXTRA_FLAGS}
+    DEPENDS ${_translate} ${_toml_path} ${_symbols} ${_bin}
     COMMENT "Translating ${ARG_TITLE}"
     VERBATIM)
 

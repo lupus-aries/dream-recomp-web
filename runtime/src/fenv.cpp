@@ -10,6 +10,10 @@
 #if defined(_MSC_VER)
 #include <intrin.h>
 #endif
+#elif defined(__wasm__)
+// shortcut: WebAssembly has no rounding-mode or flush-to-zero control, so FPSCR.RM and DN are
+// ignored on the web build; revisit if a title is found depending on round-to-zero.
+#define DREAM_HOST_WASM 1
 #else
 #error "dream::fenv: unsupported host ISA (need x86-64 or ARM64)"
 #endif
@@ -64,6 +68,11 @@ void set_flush(bool on) noexcept {
 
 bool get_flush() noexcept {
     return (read_fpcr() & kFpcrFz) != 0;
+}
+#elif defined(DREAM_HOST_WASM)
+void set_flush(bool) noexcept {}
+bool get_flush() noexcept {
+    return false;
 }
 #endif
 

@@ -29,6 +29,11 @@ if(DREAM_BUILD_TESTS)
   add_test(NAME render.unit COMMAND dream_render_tests)
 endif()
 
+if(EMSCRIPTEN AND DREAM_RENDERER)
+  add_subdirectory(web)
+  return()
+endif()
+
 if(NOT DREAM_RENDERER)
   return()
 endif()

@@ -1,6 +1,15 @@
 # dream::audio — playback through SDL3 (WP2.5). Optional in exactly the way the renderer is: the
 # AICA and its mixer are part of dream::runtime and are tested headlessly, and a build without SDL3
 # still produces sound into a WAV file through the launcher's --wav.
+if(EMSCRIPTEN)
+  # The page plays the sound (render/web/shell/dcweb.js); the sink only fills a ring for it.
+  add_library(dream_audio STATIC src/web_sink.cpp)
+  target_include_directories(dream_audio PUBLIC include)
+  dream_target_defaults(dream_audio)
+  add_library(dream::audio ALIAS dream_audio)
+  message(STATUS "dream::audio: web ring buffer")
+  return()
+endif()
 find_package(SDL3 QUIET CONFIG)
 if(NOT SDL3_FOUND)
   message(STATUS "dream::audio: no SDL3; playback is skipped")

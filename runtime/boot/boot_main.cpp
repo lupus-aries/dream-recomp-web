@@ -57,6 +57,14 @@
 #include "dream/render/vk/window.h"
 #endif
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten/wasmfs.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <filesystem>
+#endif
+
 namespace {
 
 struct StopRun {
@@ -300,6 +308,17 @@ struct Live {
         if (!have_frame)
             return true;  // nothing displayable yet: the window keeps its cleared background
 
+#ifdef __EMSCRIPTEN__
+        // The web backend hands the picture to the page, which scales it; there is no swapchain.
+        const std::uint32_t* source = from_renderer ? frame_pixels() : pixels.data();
+        if (show_fps)
+            presenter.upload(source, shown.width, shown.height,
+                             [this](std::uint32_t* px, std::uint32_t w, std::uint32_t h) {
+                                 draw_counter(px, w, h);
+                             });
+        else
+            presenter.upload(source, shown.width, shown.height);
+#else
         std::uint32_t image = 0;
         VkCommandBuffer cmd = VK_NULL_HANDLE;
         if (!window.begin_frame(image, cmd)) {
@@ -346,6 +365,7 @@ struct Live {
         vkCmdEndRenderPass(cmd);
         if (!window.end_frame(image))
             window.recreate_swapchain();
+#endif
         ++presented;
         if (window.pressed(dream::render::vk::Control::ToggleFps)) {
             show_fps = !show_fps;
@@ -1180,7 +1200,40 @@ void usage(const char* argv0, std::FILE* out) {
         argv0);
 }
 
+#ifdef __EMSCRIPTEN__
+int run_main(int argc, char** argv);
+
+// The page names the disc by URL; WasmFS's fetch backend reads it in ranges as the GD-ROM asks,
+// so a 1 GB disc is not downloaded up front. DCWEB_DISC_PATH is where the game's TOML expects it.
+static void mount_web_disc() {
+    // DCWEB_DISC_URL is the disc image's URL, mounted at /dcdisc/game.chd (the image the web TOML
+    // names). WasmFS will not mount inside the embedded tree, hence a folder of its own.
+    const char* url = std::getenv("DCWEB_DISC_URL");
+    if (!url)
+        return;
+    backend_t fetch = wasmfs_create_fetch_backend(url, 1u << 20);
+    mkdir("/dcdisc", 0777);
+    const int fd = wasmfs_create_file(const_cast<char*>("/dcdisc/game.chd"), 0444, fetch);
+    if (fd < 0)
+        std::fprintf(stderr, "web: cannot mount the disc (%d)\n", fd);
+    else
+        close(fd);
+}
+#endif
+
 int main(int argc, char** argv) {
+#ifdef __EMSCRIPTEN__
+    mount_web_disc();
+    try {
+        return run_main(argc, argv);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "fatal: %s\n", e.what());
+        return 1;
+    }
+}
+
+int run_main(int argc, char** argv) {
+#endif
     std::string config, report, sample_file, dump;
     bool stop_on_ta = false;
     // No limit unless one is asked for. A run that stops on its own after a number of frames
@@ -1299,6 +1352,7 @@ int main(int argc, char** argv) {
             no_create_vmu = true;
         else if (!std::strcmp(argv[i], "--screenshot-presented"))
             shot_presented = true;
+#ifdef DREAM_WITH_RENDERER
         else if (!std::strcmp(argv[i], "--present-mode") && i + 1 < argc) {
             const char* m = argv[++i];
             using PM = dream::render::vk::Window::PresentMode;
@@ -1312,7 +1366,9 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "unknown present mode %s: vsync, mailbox or immediate\n", m);
                 return 2;
             }
-        } else if (!std::strcmp(argv[i], "--bindings") && i + 1 < argc) {
+        }
+#endif
+        else if (!std::strcmp(argv[i], "--bindings") && i + 1 < argc) {
             bindings_file = argv[++i];
             bindings_file_set = true;
         } else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) {

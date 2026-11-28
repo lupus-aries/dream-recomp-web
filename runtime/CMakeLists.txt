@@ -38,6 +38,12 @@ if(DREAM_DEV_INTERPRETER)
   target_link_libraries(dream_runtime PRIVATE dream::sh4dec)
 endif()
 
+if(EMSCRIPTEN)
+  # shortcut: at -O2 and above, LLVM 23's wasm backend emits an invalid exception-handling block for
+  # run_guest's try/catch loop (binaryen: "popping from empty stack"); retry -O3 on a newer emsdk.
+  set_source_files_properties(src/sh4/abi_bare.cpp PROPERTIES COMPILE_OPTIONS -O1)
+endif()
+
 if(DREAM_BUILD_TESTS)
   add_subdirectory(tests)
 endif()

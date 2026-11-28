@@ -69,3 +69,8 @@ tests/sh4/cprogs/*.elf
 # Regression captures (tools/regress/gate.py): keyed to one disc and one build, so they mean
 # nothing on another machine.
 .regress/
+
+# scripts/port.sh: one game directory per Recompendium build (dc_<id>), and the emsdk setup.sh installs
+games/dc_*/
+tools/emsdk/
+bios/

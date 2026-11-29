@@ -54,7 +54,7 @@ bios=""
 for b in "${DC_BIOS:-}" "$(dirname "$disc")/bios/dc_boot.bin" "$root/bios/dc_boot.bin"; do
   if [ -n "$b" ] && [ -f "$b" ]; then bios="$b"; break; fi
 done
-binary="$(sed -n 's/^path *= *"\(.*\)"/\1/p' "$game/$id.toml" | head -1)"
+binary="$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["binary"]["path"])' "$game/$id.toml")"
 embed=(--embed-file="$game/$id.toml@/game/$id.toml"
        --embed-file="$game/$binary@/game/$binary"
        --embed-file="$game/extracted/IP.BIN@/game/extracted/IP.BIN")

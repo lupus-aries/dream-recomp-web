@@ -74,3 +74,4 @@ tests/sh4/cprogs/*.elf
 games/dc_*/
 tools/emsdk/
 bios/
+tools/android-shell/

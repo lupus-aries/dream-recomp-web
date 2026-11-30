@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#if defined(__APPLE__) || defined(__linux__)
+#if (defined(__APPLE__) || defined(__linux__)) && !defined(__ANDROID__)  // bionic: backtrace() só a partir da API 33
 #include <execinfo.h>
 #endif
 #include <ctime>
@@ -77,7 +77,7 @@ struct StopRun {
 // host stack and keeping those frames gives the guest call chain exactly, innermost first. Cheap,
 // and it needs nothing tracked while the run is going well.
 void print_guest_backtrace() {
-#if defined(__APPLE__) || defined(__linux__)
+#if (defined(__APPLE__) || defined(__linux__)) && !defined(__ANDROID__)  // bionic: backtrace() só a partir da API 33
     void* frames[64];
     const int n = ::backtrace(frames, 64);
     char** names = ::backtrace_symbols(frames, n);
